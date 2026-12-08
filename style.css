@@ -122,7 +122,7 @@ body {
 
 /* ---------- type ---------- */
 h1 {
-  margin: 0 0 12px;
+  margin-block: 0 12px;
   font: 800 clamp(2.5rem, 7vw, 4.25rem)/0.98 var(--display);
   letter-spacing: -0.035em;
   text-transform: lowercase;
@@ -132,7 +132,7 @@ h1 em {
   letter-spacing: -0.01em;
   color: var(--teal-btn);
 }
-.lede { margin: 0 0 24px; color: var(--ink-2); font-size: 1.05rem; min-height: 1.5em; }
+.lede { margin-block: 0 24px; color: var(--ink-2); font-size: 1.05rem; min-height: 1.5em; }
 .lede:empty { display: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -165,8 +165,8 @@ input:focus-visible, textarea:focus-visible {
   box-shadow: 0 0 0 4px oklch(55% 0.09 209 / 0.16);
 }
 .btn:focus-visible, a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
-.hint { margin: 0; color: var(--ink-2); font-size: 0.875rem; }
-.msg { margin: 0; min-height: 1.4em; color: var(--err); font-size: 0.95rem; font-weight: 600; }
+.hint { margin-block: 0; color: var(--ink-2); font-size: 0.875rem; }
+.msg { margin-block: 0; min-height: 1.4em; color: var(--err); font-size: 0.95rem; font-weight: 600; }
 
 .btn {
   position: relative;
@@ -256,7 +256,7 @@ input:focus-visible, textarea:focus-visible {
 .empty p { margin: 0 0 4px; font-weight: 600; }
 
 /* ---------- organizer ---------- */
-.stats { margin: 0 0 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.stats { margin-block: 0 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
 .check-row { display: inline-flex; grid-auto-flow: column; align-items: center; gap: 8px; font-weight: 400; font-size: 0.9rem; }
 .check-row input { width: 18px; height: 18px; accent-color: var(--teal-btn); }
@@ -267,7 +267,7 @@ input:focus-visible, textarea:focus-visible {
 .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--sand-2); font-size: 0.85rem; }
 .pill.seen { background: oklch(88% 0.06 209); }
 .pill.locked { background: oklch(90% 0.06 28); color: var(--err); }
-.invite { margin: 20px 0 0; padding: 12px 16px; border-radius: 16px; background: var(--sand-2); font-size: 0.9rem; overflow-wrap: anywhere; }
+.invite { margin-block: 20px 0; padding: 12px 16px; border-radius: 16px; background: var(--sand-2); font-size: 0.9rem; overflow-wrap: anywhere; }
 
 /* hold to confirm */
 .hold { overflow: hidden; }
