@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>secret santa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <p class="demo-bar" id="demo-bar" hidden>demo mode: names are saved in this browser only. Add your Supabase keys in config.js to share it.</p>
+
+  <main class="stage">
+    <section class="scene" aria-label="the hat">
+      <span class="fig" aria-hidden="true">fig. 1</span>
+      <svg id="hat" class="hat" viewBox="0 0 320 300" role="img" aria-label="a hat holding folded slips of paper">
+        <defs>
+          <linearGradient id="g-crown" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="oklch(63% 0.09 209)"/>
+            <stop offset="0.4" stop-color="oklch(55% 0.09 209)"/>
+            <stop offset="1" stop-color="oklch(42% 0.08 211)"/>
+          </linearGradient>
+          <linearGradient id="g-brim" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="oklch(38% 0.045 211)"/>
+            <stop offset="0.5" stop-color="oklch(30% 0.04 211)"/>
+            <stop offset="1" stop-color="oklch(23% 0.035 211)"/>
+          </linearGradient>
+          <filter id="f-soft" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="7"/></filter>
+        </defs>
+        <ellipse class="hat-ground" cx="160" cy="246" rx="124" ry="11" filter="url(#f-soft)"/>
+        <ellipse class="hat-back" cx="160" cy="92" rx="82" ry="20"/>
+        <g id="slips"></g>
+        <ellipse class="hat-brim" cx="160" cy="214" rx="132" ry="26"/>
+        <path class="hat-crown" d="M78 92 A82 20 0 0 0 242 92 L252 212 Q160 250 68 212 Z"/>
+        <path class="hat-shine" d="M103 112 L98 190"/>
+        <path class="hat-band" d="M71 186 Q160 224 249 186 L252 212 Q160 250 68 212 Z"/>
+        <text id="hat-count" class="hat-count" x="160" y="158" text-anchor="middle">0</text>
+      </svg>
+      <p class="scene-caption" id="scene-caption" aria-live="polite">slips in the hat</p>
+    </section>
+
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </main>
+
+  <footer class="foot"><a href="#/host">organizer</a></footer>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
