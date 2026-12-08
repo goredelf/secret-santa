@@ -379,10 +379,26 @@
       catch (err) { say(err.message); }
     };
 
+    // Two steps: press "draw names", then confirm with the guest list in front of you.
+    const drawBtn = h('button', {
+      class: 'btn small',
+      disabled: guests.length < 3,
+      title: guests.length < 3 ? 'Need at least 3 guests' : '',
+      onclick: () => {
+        const box = h('div', { class: 'confirm' },
+          h('p', { class: 'confirm-text' }, `Draw names for ${guests.length} people? Joining closes and everyone can then find their person.`),
+          h('p', { class: 'confirm-names' }, guests.map((g) => g.name).join(', ')),
+          h('button', { class: 'btn small', onclick: () => act(async () => { await shake(); await api.draw(state.admin); }) }, 'yes, draw now'),
+          h('button', { class: 'btn small ghost', onclick: () => box.replaceWith(drawBtn) }, 'cancel'));
+        drawBtn.replaceWith(box);
+        $('button', box).focus();
+      },
+    }, 'draw names');
+
     const toolbar = h('div', { class: 'toolbar' },
       rep.drawn
         ? holdButton('hold to start over', () => act(() => api.reset(state.admin)))
-        : h('button', { class: 'btn small', disabled: guests.length < 3, onclick: () => act(async () => { await shake(); await api.draw(state.admin); }) }, 'draw names'),
+        : drawBtn,
       h('button', { class: 'btn small ghost', onclick: () => downloadCsv(guests) }, 'download csv'),
       rep.drawn ? h('label', { class: 'check-row' },
         h('input', { type: 'checkbox', checked: state.showPairs, onchange: (ev) => { state.showPairs = ev.target.checked; viewHost().catch((er) => say(er.message)); } }),
