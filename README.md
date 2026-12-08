@@ -73,7 +73,7 @@ from guests g join guests t on t.id = g.giving_to;
 ## Known limits
 
 - Not tested against a live Supabase project yet. Demo mode and the UI were tested in a browser. Do step 6 above as your first check.
-- Anyone who guesses the organizer code can draw. Use a long passphrase. Each wrong guess is delayed one second.
+- Anyone who guesses the organizer code can draw. Each wrong guess is delayed one second, and 10 wrong tries lock the organizer page for 15 minutes. A stranger could also lock you out for 15 minutes on purpose. To unlock sooner, run in SQL Editor: update public.event set admin_fails = 0, admin_locked_until = null where id = 1;
 - Exclusions (couples who must not match) live in the `exclusions` table, edited in SQL. Brie and Dakota are set. The draw reshuffles until no excluded pair are neighbours, so too many exclusions can make a draw impossible.
 - Guest names are visible to anyone who guesses them (the lock message confirms a name exists).
 - Free Supabase projects pause after about a week with no use. Open the dashboard to wake it.

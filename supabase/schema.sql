@@ -17,8 +17,15 @@ create table if not exists public.event (
   budget     text,
   admin_hash text not null,                               -- hashed organizer code
   drawn      boolean not null default false,
-  joining_open boolean not null default true               -- organizer can close joining before the draw
+  joining_open boolean not null default true,              -- organizer can close joining before the draw
+  admin_fails  int not null default 0,                     -- wrong organizer codes in a row
+  admin_locked_until timestamptz                           -- organizer functions locked until then
 );
+
+-- Upgrading an older database? These add the newer columns safely:
+alter table public.event add column if not exists joining_open boolean not null default true;
+alter table public.event add column if not exists admin_fails int not null default 0;
+alter table public.event add column if not exists admin_locked_until timestamptz;
 
 create table if not exists public.guests (
   id              uuid primary key default gen_random_uuid(),
@@ -53,13 +60,34 @@ revoke all on public.event, public.guests, public.exclusions from anon, authenti
 
 -- HELPER (not callable from the page) ---------------------------------------
 
-create or replace function public.check_admin(p_admin text)
-returns void language plpgsql security definer set search_path = public, extensions as $$
+-- LESSON: raising an exception rolls the whole transaction back, which would also undo the
+-- failed-attempt counter. So check_admin RETURNS an error message (or null when the code is
+-- right) and each organizer function returns {"error": "..."} instead of raising.
+-- 10 wrong codes lock the organizer functions for 15 minutes.
+drop function if exists public.check_admin(text);
+create function public.check_admin(p_admin text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare e event%rowtype;
 begin
-  if not exists (select 1 from event where admin_hash = crypt(coalesce(p_admin, ''), admin_hash)) then
-    perform pg_sleep(1);                                  -- slows down guessing
-    raise exception 'wrong organizer code';
+  select * into e from event where id = 1;
+  if not found then return 'event is not set up yet'; end if;
+  if e.admin_locked_until is not null and e.admin_locked_until > now() then
+    return 'organizer page is locked, try again in '
+      || greatest(1, ceil(extract(epoch from (e.admin_locked_until - now())) / 60)::int) || ' minutes';
   end if;
+  if e.admin_hash = crypt(coalesce(p_admin, ''), e.admin_hash) then
+    if e.admin_fails > 0 then
+      update event set admin_fails = 0, admin_locked_until = null where id = 1;
+    end if;
+    return null;
+  end if;
+  perform pg_sleep(1);                                    -- slows down guessing
+  if e.admin_fails + 1 >= 10 then
+    update event set admin_fails = 0, admin_locked_until = now() + interval '15 minutes' where id = 1;
+  else
+    update event set admin_fails = admin_fails + 1 where id = 1;
+  end if;
+  return 'wrong organizer code';
 end $$;
 
 -- FUNCTIONS THE PAGE CAN CALL -------------------------------------------------
@@ -131,8 +159,9 @@ end $$;
 
 create or replace function public.host_report(p_admin text, p_show_pairs boolean default false)
 returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_err text := public.check_admin(p_admin);
 begin
-  perform public.check_admin(p_admin);
+  if v_err is not null then return json_build_object('error', v_err); end if;
   return json_build_object(
     'drawn', (select drawn from event),
     'joining_open', (select joining_open from event),
@@ -152,8 +181,9 @@ end $$;
 
 create or replace function public.set_joining(p_admin text, p_open boolean)
 returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_err text := public.check_admin(p_admin);
 begin
-  perform public.check_admin(p_admin);
+  if v_err is not null then return json_build_object('error', v_err); end if;
   update event set joining_open = coalesce(p_open, true) where id = 1;
   return json_build_object('joining_open', coalesce(p_open, true));
 end $$;
@@ -164,13 +194,14 @@ end $$;
 create or replace function public.draw_names(p_admin text)
 returns json language plpgsql security definer set search_path = public, extensions as $$
 declare
+  v_err text := public.check_admin(p_admin);
   v_ids uuid[];
   n int;
   i int;
   tries int := 0;
   ok boolean;
 begin
-  perform public.check_admin(p_admin);
+  if v_err is not null then return json_build_object('error', v_err); end if;
   if (select drawn from event) then raise exception 'already drawn, start over first'; end if;
   if (select count(*) from guests) < 3 then raise exception 'need at least 3 guests'; end if;
 
@@ -205,8 +236,9 @@ end $$;
 
 create or replace function public.reset_draw(p_admin text)
 returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_err text := public.check_admin(p_admin);
 begin
-  perform public.check_admin(p_admin);
+  if v_err is not null then return json_build_object('error', v_err); end if;
   update guests set giving_to = null, viewed_at = null, failed_attempts = 0 where id is not null;
   update event set drawn = false where id = 1;
   return json_build_object('drawn', false);
@@ -214,16 +246,18 @@ end $$;
 
 create or replace function public.unlock_guest(p_admin text, p_name text)
 returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_err text := public.check_admin(p_admin);
 begin
-  perform public.check_admin(p_admin);
+  if v_err is not null then return json_build_object('error', v_err); end if;
   update guests set failed_attempts = 0 where lower(name) = lower(btrim(coalesce(p_name, '')));
   return json_build_object('ok', true);
 end $$;
 
 create or replace function public.remove_guest(p_admin text, p_name text)
 returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_err text := public.check_admin(p_admin);
 begin
-  perform public.check_admin(p_admin);
+  if v_err is not null then return json_build_object('error', v_err); end if;
   if (select drawn from event) then raise exception 'start over before removing guests'; end if;
   delete from guests where lower(name) = lower(btrim(coalesce(p_name, '')));
   return json_build_object('ok', true);

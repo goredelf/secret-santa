@@ -120,7 +120,15 @@
     return demo[fn](args);
   }
 
-  const call = live ? rpc : demoRpc;
+  // LESSON: a function that raises an exception rolls back everything it did, so the
+  // organizer functions RETURN {error: "..."} instead. That lets the database remember
+  // failed code attempts. This wrapper turns that back into a normal JavaScript error.
+  const raw = live ? rpc : demoRpc;
+  async function call(fn, args) {
+    const res = await raw(fn, args);
+    if (res && typeof res === 'object' && res.error && res.ok === undefined) throw new Error(res.error);
+    return res;
+  }
 
   window.api = {
     live,
