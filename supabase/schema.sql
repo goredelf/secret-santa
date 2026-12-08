@@ -32,11 +32,20 @@ create table if not exists public.guests (
 
 create unique index if not exists guests_name_unique on public.guests (lower(name));
 
+-- Pairs who must not draw each other (couples). Names are lowercase, either order works.
+-- Add one with:  insert into public.exclusions values ('brie', 'dakota');
+create table if not exists public.exclusions (
+  name_a text not null,
+  name_b text not null,
+  primary key (name_a, name_b)
+);
+
 -- LOCK THE TABLES ----------------------------------------------------------
 
 alter table public.event  enable row level security;
 alter table public.guests enable row level security;
-revoke all on public.event, public.guests from anon, authenticated;
+alter table public.exclusions enable row level security;
+revoke all on public.event, public.guests, public.exclusions from anon, authenticated;
 -- No policies on purpose. With RLS on and no policy, nobody using the public key
 -- can select, insert, update or delete. Open the Table Editor in the dashboard
 -- to see your data: the dashboard uses a different, powerful role.
@@ -140,19 +149,40 @@ end $$;
 
 -- Shuffle everyone into one big circle: each person gives to the next one.
 -- Nobody gets themselves and no two people swap. Needs at least 3 guests.
+-- If two neighbours in the circle are an excluded pair, shuffle again (up to 500 tries).
 create or replace function public.draw_names(p_admin text)
 returns json language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_ids uuid[];
   n int;
   i int;
+  tries int := 0;
+  ok boolean;
 begin
   perform public.check_admin(p_admin);
   if (select drawn from event) then raise exception 'already drawn, start over first'; end if;
+  if (select count(*) from guests) < 3 then raise exception 'need at least 3 guests'; end if;
 
-  select array_agg(id order by random()) into v_ids from guests;
-  n := coalesce(array_length(v_ids, 1), 0);
-  if n < 3 then raise exception 'need at least 3 guests'; end if;
+  loop
+    tries := tries + 1;
+    select array_agg(id order by random()) into v_ids from guests;
+    n := array_length(v_ids, 1);
+    ok := true;
+    for i in 1..n loop
+      if exists (
+        select 1 from exclusions e
+        join guests a on a.id = v_ids[i]
+        join guests b on b.id = v_ids[(i % n) + 1]
+        where (lower(a.name) = e.name_a and lower(b.name) = e.name_b)
+           or (lower(a.name) = e.name_b and lower(b.name) = e.name_a)
+      ) then
+        ok := false;
+        exit;
+      end if;
+    end loop;
+    exit when ok;
+    if tries >= 500 then raise exception 'could not find a draw that respects the exclusions'; end if;
+  end loop;
 
   for i in 1..n loop
     update guests set giving_to = v_ids[(i % n) + 1] where id = v_ids[i];
@@ -209,5 +239,7 @@ grant execute on function public.draw_names(text) to anon;
 grant execute on function public.reset_draw(text) to anon;
 grant execute on function public.unlock_guest(text, text) to anon;
 grant execute on function public.remove_guest(text, text) to anon;
+
+insert into public.exclusions (name_a, name_b) values ('brie', 'dakota') on conflict do nothing;
 
 notify pgrst, 'reload schema';

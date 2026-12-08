@@ -40,6 +40,7 @@ Until step 4 is done, the site runs in demo mode (data stays in your own browser
 
 - Share the site link with guests.
 - Organizer page: `your-link/#/host`, enter the organizer code.
+- To add another couple, run in SQL Editor: `insert into public.exclusions values ('name1', 'name2');` (lowercase).
 - Draw needs at least 3 guests. Pairings are hidden from you unless you tick "show who has who".
 - A guest who fails their PIN 5 times is locked. Press "unlock" next to their name.
 - "Start over" erases the draw. "Download csv" exports the guest list.
@@ -72,7 +73,7 @@ from guests g join guests t on t.id = g.giving_to;
 
 - Not tested against a live Supabase project yet. Demo mode and the UI were tested in a browser. Do step 6 above as your first check.
 - Anyone who guesses the organizer code can draw. Use a long passphrase. Each wrong guess is delayed one second.
-- No exclusions (couples who should not match). The draw is one random circle. Adding exclusions means changing `draw_names`.
+- Exclusions (couples who must not match) live in the `exclusions` table, edited in SQL. Brie and Dakota are set. The draw reshuffles until no excluded pair are neighbours, so too many exclusions can make a draw impossible.
 - Guest names are visible to anyone who guesses them (the lock message confirms a name exists).
 - Free Supabase projects pause after about a week with no use. Open the dashboard to wake it.
 
@@ -80,4 +81,4 @@ from guests g join guests t on t.id = g.giving_to;
 
 1. Add a `table` called `messages` so guests can leave anonymous notes to their person.
 2. Add a `suggested_budget` field to the join form and store it.
-3. Add couple exclusions to `draw_names` and retry the shuffle until nobody matches an excluded person.
+3. Add a form on the organizer page that inserts into `exclusions` through a new function.
