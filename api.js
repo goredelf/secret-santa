@@ -27,7 +27,7 @@
   const KEY = 'santa-demo';
   const load = () =>
     JSON.parse(localStorage.getItem(KEY) || 'null') || {
-      event: { title: 'secret santa', budget: '$25 limit', drawn: false, admin: 'demo' },
+      event: { title: 'secret santa', budget: '$25 limit', drawn: false, open: true, admin: 'demo' },
       guests: [],
     };
   const save = (db) => localStorage.setItem(KEY, JSON.stringify(db));
@@ -37,12 +37,13 @@
   const demo = {
     event_status() {
       const { event, guests } = load();
-      return { title: event.title, budget: event.budget, drawn: event.drawn, count: guests.length };
+      return { title: event.title, budget: event.budget, drawn: event.drawn, joining_open: event.open !== false, count: guests.length };
     },
     join_event({ p_name, p_wishlist, p_pin }) {
       const db = load();
       const name = String(p_name || '').trim();
       if (db.event.drawn) throw new Error('names are already drawn');
+      if (db.event.open === false) throw new Error('joining is closed');
       if (name.length < 1 || name.length > 40) throw new Error('name needs 1 to 40 characters');
       if (!/^[0-9]{4,8}$/.test(p_pin || '')) throw new Error('pin must be 4 to 8 digits');
       if (db.guests.some((g) => same(g.name, name))) throw new Error('that name is taken, add a last initial');
@@ -68,11 +69,17 @@
       const db = adminOnly(p_admin);
       return {
         drawn: db.event.drawn,
+        joining_open: db.event.open !== false,
         guests: db.guests.map((g) => ({
           name: g.name, wishlist: g.wishlist, joined: g.joined, viewed: g.viewed,
           locked: g.failed >= 5, gives_to: p_show_pairs ? g.giving_to : null,
         })),
       };
+    },
+    set_joining({ p_admin, p_open }) {
+      const db = adminOnly(p_admin);
+      db.event.open = !!p_open; save(db);
+      return { joining_open: db.event.open };
     },
     draw_names({ p_admin }) {
       const db = adminOnly(p_admin);
@@ -121,6 +128,7 @@
     join: (name, wish, pin) => call('join_event', { p_name: name, p_wishlist: wish, p_pin: pin }),
     reveal: (name, pin) => call('reveal_match', { p_name: name, p_pin: pin }),
     report: (admin, showPairs) => call('host_report', { p_admin: admin, p_show_pairs: !!showPairs }),
+    setJoining: (admin, open) => call('set_joining', { p_admin: admin, p_open: !!open }),
     draw: (admin) => call('draw_names', { p_admin: admin }),
     reset: (admin) => call('reset_draw', { p_admin: admin }),
     unlock: (admin, name) => call('unlock_guest', { p_admin: admin, p_name: name }),

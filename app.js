@@ -135,7 +135,7 @@
   // ---------- effects for the panel ----------
   // Character rise: headline letters rise in, staggered 40 ms. Hero only, once.
   function riseText(root) {
-    root.setAttribute('aria-label', root.textContent);
+    root.setAttribute('aria-label', root.innerText.replace(/\s+/g, ' ').trim());
     let c = 0;
     const walk = (node) => {
       [...node.childNodes].forEach((n) => {
@@ -250,6 +250,12 @@
       return setPanel(false,
         h('h1', {}, 'the names', h('br'), 'are ', em('drawn'), '.'),
         h('p', { class: 'lede' }, 'Joining has closed. If you are already in, go find your person.'),
+        h('a', { class: 'btn', href: '#/reveal' }, 'find my person'));
+    }
+    if (st.joining_open === false) {
+      return setPanel(false,
+        h('h1', {}, 'joining is', h('br'), em('closed'), '.'),
+        h('p', { class: 'lede' }, 'The organizer has closed joining. Names get drawn soon, then you can find your person.'),
         h('a', { class: 'btn', href: '#/reveal' }, 'find my person'));
     }
     const form = h('form', { novalidate: true, onsubmit: onJoin },
@@ -399,6 +405,7 @@
       rep.drawn
         ? holdButton('hold to start over', () => act(() => api.reset(state.admin)))
         : drawBtn,
+      !rep.drawn ? h('button', { class: 'btn small ghost', onclick: () => act(() => api.setJoining(state.admin, rep.joining_open === false)) }, rep.joining_open === false ? 'reopen joining' : 'close joining') : null,
       h('button', { class: 'btn small ghost', onclick: () => downloadCsv(guests) }, 'download csv'),
       rep.drawn ? h('label', { class: 'check-row' },
         h('input', { type: 'checkbox', checked: state.showPairs, onchange: (ev) => { state.showPairs = ev.target.checked; viewHost().catch((er) => say(er.message)); } }),
@@ -420,7 +427,7 @@
 
     setPanel(true,
       h('h1', {}, em('organizer'), '.'),
-      h('p', { class: 'stats' }, `${guests.length} in the hat` + (rep.drawn ? `, ${seen} of ${guests.length} have seen their match` : '')),
+      h('p', { class: 'stats' }, `${guests.length} in the hat` + (rep.drawn ? `, ${seen} of ${guests.length} have seen their match` : (rep.joining_open === false ? ', joining is closed' : ', joining is open'))),
       toolbar,
       h('p', { class: 'msg', id: 'msg', role: 'alert' }),
       table,

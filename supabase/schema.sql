@@ -16,7 +16,8 @@ create table if not exists public.event (
   title      text not null default 'secret santa',
   budget     text,
   admin_hash text not null,                               -- hashed organizer code
-  drawn      boolean not null default false
+  drawn      boolean not null default false,
+  joining_open boolean not null default true               -- organizer can close joining before the draw
 );
 
 create table if not exists public.guests (
@@ -66,7 +67,7 @@ end $$;
 create or replace function public.event_status()
 returns json language sql security definer set search_path = public as $$
   select json_build_object(
-    'title', e.title, 'budget', e.budget, 'drawn', e.drawn,
+    'title', e.title, 'budget', e.budget, 'drawn', e.drawn, 'joining_open', e.joining_open,
     'count', (select count(*) from guests)
   ) from event e;
 $$;
@@ -79,6 +80,7 @@ declare
 begin
   if not exists (select 1 from event) then raise exception 'event is not set up yet'; end if;
   if (select drawn from event) then raise exception 'names are already drawn'; end if;
+  if not (select joining_open from event) then raise exception 'joining is closed'; end if;
   if char_length(v_name) < 1 or char_length(v_name) > 40 then raise exception 'name needs 1 to 40 characters'; end if;
   if coalesce(p_pin, '') !~ '^[0-9]{4,8}$' then raise exception 'pin must be 4 to 8 digits'; end if;
   if char_length(coalesce(v_wish, '')) > 500 then raise exception 'wish list is too long'; end if;
@@ -133,6 +135,7 @@ begin
   perform public.check_admin(p_admin);
   return json_build_object(
     'drawn', (select drawn from event),
+    'joining_open', (select joining_open from event),
     'guests', coalesce((
       select json_agg(json_build_object(
         'name', g.name,
@@ -145,6 +148,14 @@ begin
       from guests g left join guests t on t.id = g.giving_to
     ), '[]'::json)
   );
+end $$;
+
+create or replace function public.set_joining(p_admin text, p_open boolean)
+returns json language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public.check_admin(p_admin);
+  update event set joining_open = coalesce(p_open, true) where id = 1;
+  return json_build_object('joining_open', coalesce(p_open, true));
 end $$;
 
 -- Shuffle everyone into one big circle: each person gives to the next one.
@@ -226,6 +237,7 @@ revoke execute on function public.event_status() from public;
 revoke execute on function public.join_event(text, text, text) from public;
 revoke execute on function public.reveal_match(text, text) from public;
 revoke execute on function public.host_report(text, boolean) from public;
+revoke execute on function public.set_joining(text, boolean) from public;
 revoke execute on function public.draw_names(text) from public;
 revoke execute on function public.reset_draw(text) from public;
 revoke execute on function public.unlock_guest(text, text) from public;
@@ -235,11 +247,14 @@ grant execute on function public.event_status() to anon;
 grant execute on function public.join_event(text, text, text) to anon;
 grant execute on function public.reveal_match(text, text) to anon;
 grant execute on function public.host_report(text, boolean) to anon;
+grant execute on function public.set_joining(text, boolean) to anon;
 grant execute on function public.draw_names(text) to anon;
 grant execute on function public.reset_draw(text) to anon;
 grant execute on function public.unlock_guest(text, text) to anon;
 grant execute on function public.remove_guest(text, text) to anon;
 
 insert into public.exclusions (name_a, name_b) values ('brie', 'dakota') on conflict do nothing;
+
+alter table public.event add column if not exists joining_open boolean not null default true;
 
 notify pgrst, 'reload schema';

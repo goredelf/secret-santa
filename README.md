@@ -41,6 +41,7 @@ Until step 4 is done, the site runs in demo mode (data stays in your own browser
 - Share the site link with guests.
 - Organizer page: `your-link/#/host`, enter the organizer code.
 - To add another couple, run in SQL Editor: `insert into public.exclusions values ('name1', 'name2');` (lowercase).
+- **close joining** stops new people joining without drawing. **reopen joining** undoes it. Nobody already in has to redo anything.
 - Draw needs at least 3 guests. Pairings are hidden from you unless you tick "show who has who".
 - A guest who fails their PIN 5 times is locked. Press "unlock" next to their name.
 - "Start over" erases the draw. "Download csv" exports the guest list.
