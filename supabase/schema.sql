@@ -287,7 +287,11 @@ grant execute on function public.reset_draw(text) to anon;
 grant execute on function public.unlock_guest(text, text) to anon;
 grant execute on function public.remove_guest(text, text) to anon;
 
-insert into public.exclusions (name_a, name_b) values ('brie', 'dakota') on conflict do nothing;
+insert into public.exclusions (name_a, name_b) values
+  ('brie', 'dakota'),
+  ('tyler', 'lydia porter'),
+  ('hannah', 'jeremy')
+on conflict do nothing;
 
 alter table public.event add column if not exists joining_open boolean not null default true;
 
